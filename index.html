@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>e-PERSIS Bentong | Sistem Penarafan Surau Imarah Sekolah</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'], serif: ['Playfair Display', 'serif'] },
+                    colors: { emerald: { 850: '#064e3b', 950: '#022c22' }, gold: { 400: '#fbbf24', 500: '#d97706', 600: '#b45309' } }
+                }
+            }
+        }
+    </script>
+    <style>
+        @media print {
+            body * { visibility: hidden; }
+            body.printing-cert #certificate-modal, body.printing-cert #certificate-print-area, body.printing-cert #certificate-print-area * { visibility: visible; }
+            body.printing-cert #certificate-modal { position: fixed !important; inset: 0 !important; background: white !important; padding: 0 !important; margin: 0 !important; display: flex !important; align-items: center !important; justify-content: center !important; }
+            body.printing-cert #certificate-print-area { width: 297mm !important; height: 210mm !important; box-shadow: none !important; border-radius: 0 !important; margin: 0 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            body.printing-opr #opr-modal, body.printing-opr #opr-print-area, body.printing-opr #opr-print-area * { visibility: visible; }
+            body.printing-opr #opr-modal { position: fixed !important; inset: 0 !important; background: white !important; padding: 0 !important; margin: 0 !important; display: block !important; }
+            body.printing-opr #opr-print-area { width: 210mm !important; min-height: 297mm !important; box-shadow: none !important; border: none !important; margin: 0 auto !important; padding: 12mm !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            body.printing-form #fullform-modal, body.printing-form #fullform-print-area, body.printing-form #fullform-print-area * { visibility: visible; }
+            body.printing-form #fullform-modal { position: fixed !important; inset: 0 !important; background: white !important; padding: 0 !important; display: block !important; overflow: visible !important; }
+            body.printing-form #fullform-print-area { width: 210mm !important; margin: 0 auto !important; padding: 10mm !important; box-shadow: none !important; border: none !important; }
+            .no-print { display: none !important; }
+        }
+        .islamic-pattern { background-color: #064e3b; background-image: radial-gradient(rgba(217,119,6,0.15) 1px, transparent 1px), radial-gradient(rgba(217,119,6,0.1) 1px, #064e3b 1px); background-size: 24px 24px; background-position: 0 0, 12px 12px; }
+        .cert-border { background: #fff; border: 14px solid #064e3b; box-shadow: inset 0 0 0 4px #d97706, inset 0 0 0 8px #fef3c7, inset 0 0 0 11px #064e3b; }
+        .sticky-score { box-shadow: 0 -4px 20px rgba(6,78,59,0.12); }
+        .fade-in { animation: fadeIn 0.25s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+        .scale-radio:checked + label { background-color: #064e3b; color: #fff; border-color: #064e3b; box-shadow: 0 2px 6px rgba(6,78,59,0.3); }
+        .lamp-green { width: 14px; height: 14px; border-radius: 9999px; background: #10b981; box-shadow: 0 0 8px rgba(16,185,129,0.8); display: inline-block; }
+        .lamp-off { width: 14px; height: 14px; border-radius: 9999px; background: #e2e8f0; border: 1px solid #cbd5e1; display: inline-block; }
+        .lamp-blue { width: 14px; height: 14px; border-radius: 9999px; background: #3b82f6; box-shadow: 0 0 8px rgba(59,130,246,0.7); display: inline-block; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none no-print"></div>
+
+    <!-- HEADER RASMI -->
+    <header class="islamic-pattern text-white shadow-lg border-b-4 border-amber-500 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="w-16 h-16 rounded-xl bg-white p-1 flex items-center justify-center shadow-lg shrink-0 border-2 border-amber-400">
+                        <img src="LOGO PPD BENTONG PNG.png" alt="Logo PPD Bentong" class="w-full h-full object-contain">
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">e-PERSIS <span class="text-amber-400">Bentong</span></h1>
+                            <span class="text-[10px] uppercase tracking-widest font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40 px-2.5 py-0.5 rounded-full">KPM • BPI</span>
+                        </div>
+                        <p class="text-sm sm:text-base text-emerald-100 font-medium mt-0.5">Sistem Penarafan Kendiri &amp; Pemantauan Surau Imarah Sekolah Daerah Bentong</p>
+                        <p class="text-xs text-emerald-200/80 flex items-center gap-1.5 mt-1"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-amber-400"></i> Pejabat Pendidikan Daerah Bentong, Pahang Darul Makmur</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2.5 flex-wrap self-start md:self-center">
+                    <div id="draft-badge" class="hidden items-center gap-1.5 text-xs font-medium bg-emerald-900/80 border border-emerald-700 text-emerald-200 px-3 py-1.5 rounded-full"><i data-lucide="save" class="w-3.5 h-3.5 text-amber-400"></i><span>Draf Disimpan</span></div>
+                    <button onclick="showMobileGuide()" class="flex items-center gap-1.5 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-emerald-950 px-3.5 py-2 rounded-full shadow-md transition-colors shrink-0">
+                        <i data-lucide="smartphone" class="w-4 h-4"></i>
+                        <span>Pasang di HP</span>
+                    </button>
+                    <div class="bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl px-3.5 py-2 text-right hidden sm:block">
+                        <div class="text-[11px] uppercase tracking-wider text-emerald-200">Tarikh Semasa</div>
+                        <div id="current-date" class="text-sm font-semibold text-white"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <nav class="bg-emerald-950/60 border-t border-emerald-800/80 overflow-x-auto">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-1 sm:gap-2 min-w-max">
+                <button onclick="switchTab('panduan')" id="tab-btn-panduan" class="tab-btn flex items-center gap-2 px-4 py-3.5 text-sm font-semibold border-b-2 transition-all whitespace-nowrap"><i data-lucide="book-open" class="w-4 h-4"></i> 1. Panduan</button>
+                <button onclick="switchTab('penilaian')" id="tab-btn-penilaian" class="tab-btn flex items-center gap-2 px-4 py-3.5 text-sm font-semibold border-b-2 transition-all whitespace-nowrap"><i data-lucide="clipboard-check" class="w-4 h-4"></i> 2. Penilaian Kendiri</button>
+                <button onclick="switchTab('status')" id="tab-btn-status" class="tab-btn flex items-center gap-2 px-4 py-3.5 text-sm font-semibold border-b-2 transition-all whitespace-nowrap"><i data-lucide="lightbulb" class="w-4 h-4"></i> 3. Status Sekolah &amp; Slip</button>
+                <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" class="tab-btn flex items-center gap-2 px-4 py-3.5 text-sm font-semibold border-b-2 transition-all whitespace-nowrap"><i data-lucide="lock" class="w-4 h-4 text-amber-400"></i> 4. Admin PPD (Berkunci)</button>
+            </div>
+        </nav>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 no-print">
+
+        <!-- TAB 1: PANDUAN -->
+        <section id="tab-panduan" class="tab-content fade-in space-y-6">
+            <div class="text-center max-w-2xl mx-auto py-2">
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">📖 Panduan Penggunaan Sistem PERSIS Bentong</h2>
+                <p class="text-slate-600 mt-2 text-sm sm:text-base">Penilaian kendiri dilaksanakan <strong>2 kali setahun</strong> bagi semua sekolah Daerah Bentong.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 shadow-sm relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-1.5 h-full bg-emerald-700"></div>
+                    <h3 class="text-lg font-bold text-emerald-950 mb-3">A. Pengisian 2 Sesi Setahun</h3>
+                    <ol class="space-y-3 text-slate-700 text-sm list-decimal list-inside">
+                        <li><strong>Penilaian Kendiri 1:</strong> Wajib dihantar <strong>sebelum Jun</strong>.</li>
+                        <li><strong>Penilaian Kendiri 2:</strong> Wajib dihantar <strong>sebelum November</strong>.</li>
+                        <li><strong>Sekolah Tiada Surau:</strong> Sila pilih sekolah anda dan tekan butang biru <strong>"Sekolah Tiada Surau"</strong> bagi kedua-dua sesi 1 dan sesi 2 supaya lampu status bertukar aktif.</li>
+                        <li><strong>4 Buah Sekolah Tiada Murid Muslim</strong> (SJK(C) Khai Mun Chamang, SJK(T) Bentong, SJK(T) Ladang Renjok, SJK(T) Lurah Bilut) telah direkodkan secara rasmi dengan catatan tersebut.</li>
+                    </ol>
+                </div>
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-6 shadow-sm relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-1.5 h-full bg-amber-500"></div>
+                    <h3 class="text-lg font-bold text-amber-950 mb-3">B. Status Lampu, Borang, OPR &amp; e-Sijil</h3>
+                    <ul class="space-y-3 text-slate-700 text-sm">
+                        <li class="flex items-center gap-2"><span class="lamp-green shrink-0"></span> <span><strong>Lampu Hijau:</strong> Sekolah telah menghantar penilaian kendiri.</span></li>
+                        <li class="flex items-center gap-2"><span class="lamp-blue shrink-0"></span> <span><strong>Lampu Biru:</strong> Sekolah telah mengesahkan <em>Tiada Surau</em>.</span></li>
+                        <li class="flex items-center gap-2"><span class="lamp-off shrink-0"></span> <span><strong>Lampu Kelabu:</strong> Belum menghantar penilaian bagi sesi tersebut.</span></li>
+                        <li>Sekolah boleh mencetak <strong>Borang Penuh (PDF / Word)</strong>, <strong>Laporan Satu Muka (OPR)</strong> beserta 4 gambar Google Drive, dan <strong>e-Sijil Rasmi PPD Bentong</strong> melalui tab <em>Status Sekolah &amp; Slip</em>.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: BORANG PENILAIAN -->
+        <section id="tab-penilaian" class="tab-content hidden fade-in">
+            <form id="persis-form" onsubmit="handleFormSubmit(event)" class="space-y-6">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="bg-emerald-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="font-bold flex items-center gap-2 text-sm sm:text-base"><i data-lucide="school" class="w-4 h-4 text-amber-400"></i> Maklumat Sekolah, Sesi &amp; Surau</h3>
+                        <button type="button" onclick="resetFormPrompt()" class="text-xs bg-rose-600 hover:bg-rose-700 px-3 py-1 rounded-lg font-semibold">Kosongkan Borang</button>
+                    </div>
+                    <div class="p-5 sm:p-6 space-y-5">
+                        <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 space-y-3">
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-emerald-900 mb-1.5">1. Pilih Sekolah Berdaftar Daerah Bentong (56 Sekolah)</label>
+                                <select id="school-preset" onchange="applySchoolPreset()" class="w-full bg-white border border-emerald-300 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"></select>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-emerald-200/70">
+                                <button type="button" onclick="submitNoSurau()" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition-colors">
+                                    <i data-lucide="info" class="w-4 h-4"></i> Klik Sini Jika: Sekolah Tiada Surau
+                                </button>
+                                <span class="text-xs text-slate-600">(Pilih sekolah, Tahun &amp; Sesi 1/2 di bawah, kemudian klik butang biru ini).</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="md:col-span-2"><label class="block text-xs font-semibold text-slate-700 mb-1">Nama Sekolah <span class="text-rose-500">*</span></label><input type="text" id="school-name" required oninput="saveDraft()" class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm"></div>
+                            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Kod Sekolah <span class="text-rose-500">*</span></label><input type="text" id="school-code" required oninput="this.value=this.value.toUpperCase(); saveDraft()" class="w-full font-mono uppercase border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm"></div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Tahun Penilaian <span class="text-rose-500">*</span></label>
+                                <select id="assessment-year" required onchange="saveDraft()" class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm font-bold text-emerald-900">
+                                    <option value="2025">2025</option><option value="2026" selected>2026</option><option value="2027">2027</option><option value="2028">2028</option>
+                                </select>
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Sesi Penilaian Kendiri <span class="text-rose-500">*</span></label>
+                                <select id="assessment-session" required onchange="saveDraft()" class="w-full border border-amber-400 bg-amber-50 rounded-lg px-3.5 py-2.5 text-sm font-bold text-amber-950">
+                                    <option value="1">Penilaian Kendiri 1 (Sebelum Jun)</option>
+                                    <option value="2">Penilaian Kendiri 2 (Sebelum November)</option>
+                                </select>
+                            </div>
+                            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Kategori Sekolah</label><select id="school-category" onchange="saveDraft()" class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm"><option value="Rendah">Sekolah Rendah</option><option value="Menengah">Sekolah Menengah</option></select></div>
+                            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Nama Surau Sekolah <span class="text-rose-500">*</span></label><input type="text" id="surau-name" required oninput="saveDraft()" placeholder="Contoh: Surau Al-Muttaqin" class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm"></div>
+                            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Nama Pelapor <span class="text-rose-500">*</span></label><input type="text" id="reporter-name" required oninput="saveDraft()" placeholder="Nama penuh pelapor (OPR)" class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm"></div>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-100">
+                            <label class="block text-xs font-bold uppercase text-emerald-900 mb-1">Lampiran 4 Keping Gambar Eviden (Pautan Google Drive)</label>
+                            <p class="text-[11px] text-slate-500 mb-2">Pastikan akses gambar di Google Drive: <strong>"Anyone with the link" (Viewer)</strong>.</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <input type="url" id="img-link-1" oninput="saveDraft()" placeholder="Pautan Google Drive Gambar 1" class="border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                                <input type="url" id="img-link-2" oninput="saveDraft()" placeholder="Pautan Google Drive Gambar 2" class="border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                                <input type="url" id="img-link-3" oninput="saveDraft()" placeholder="Pautan Google Drive Gambar 3" class="border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                                <input type="url" id="img-link-4" oninput="saveDraft()" placeholder="Pautan Google Drive Gambar 4" class="border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BAHAGIAN A, B, C -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="bg-emerald-900 text-white px-5 py-3 flex justify-between items-center"><h3 class="font-bold text-sm">BAHAGIAN A: KEBERSIHAN &amp; KEKEMASAN (1–5)</h3><span class="bg-amber-500 text-emerald-950 font-extrabold text-xs px-3 py-0.5 rounded-full"><span id="badge-score-a">0</span> / 60</span></div>
+                    <div id="section-a-container" class="divide-y divide-slate-100"></div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="bg-emerald-900 text-white px-5 py-3 flex justify-between items-center"><h3 class="font-bold text-sm">BAHAGIAN B: PENGURUSAN &amp; KELENGKAPAN (0–3)</h3><span class="bg-amber-500 text-emerald-950 font-extrabold text-xs px-3 py-0.5 rounded-full"><span id="badge-score-b">0</span> / 24</span></div>
+                    <div id="section-b-container" class="divide-y divide-slate-100"></div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="bg-emerald-900 text-white px-5 py-3 flex justify-between items-center"><h3 class="font-bold text-sm">BAHAGIAN C: AKTIVITI PENGIMARAHAN &amp; KEMENJADIAN MURID</h3><span class="bg-amber-500 text-emerald-950 font-extrabold text-xs px-3 py-0.5 rounded-full"><span id="badge-score-c">0</span> / 55</span></div>
+                    <div class="bg-emerald-50/60 px-5 py-2 text-xs font-bold text-emerald-900 flex justify-between"><span>1. Aktiviti Harian/Berkala (1–5)</span><span><span id="badge-score-c1">0</span> / 25</span></div>
+                    <div id="section-c1-container" class="divide-y divide-slate-100"></div>
+                    <div class="bg-emerald-50/60 px-5 py-2 text-xs font-bold text-emerald-900 flex justify-between border-y"><span>2. Program Kebesaran &amp; Kem (0–2)</span><span><span id="badge-score-c2">0</span> / 30</span></div>
+                    <div id="section-c2-container" class="divide-y divide-slate-100"></div>
+                </div>
+
+                <!-- ULASAN & PENGESAHAN PGB -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="bg-slate-800 text-white px-5 py-3.5"><h3 class="font-bold text-sm">Ulasan Keseluruhan &amp; Pengesahan PGB</h3></div>
+                    <div class="p-5 space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div><label class="block text-xs font-semibold text-emerald-800 mb-1">Kekuatan Surau</label><textarea id="review-strength" rows="2" oninput="saveDraft()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></textarea></div>
+                            <div><label class="block text-xs font-semibold text-rose-800 mb-1">Kelemahan / Penambahbaikan</label><textarea id="review-weakness" rows="2" oninput="saveDraft()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></textarea></div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t">
+                            <div><label class="block text-xs font-semibold mb-1">Nama Pengetua / Guru Besar <span class="text-rose-500">*</span></label><input type="text" id="pgb-name" required oninput="saveDraft()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></div>
+                            <div><label class="block text-xs font-semibold mb-1">Jawatan</label><select id="pgb-role" onchange="saveDraft()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"><option value="Pengetua">Pengetua</option><option value="Guru Besar">Guru Besar</option></select></div>
+                            <div><label class="block text-xs font-semibold mb-1">Tarikh <span class="text-rose-500">*</span></label><input type="date" id="pgb-date" required oninput="saveDraft()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></div>
+                        </div>
+                        <div class="flex justify-end pt-2">
+                            <button type="submit" class="bg-emerald-800 hover:bg-emerald-900 text-white font-bold px-8 py-3.5 rounded-xl shadow-lg flex items-center gap-2 text-sm"><i data-lucide="send" class="w-4 h-4 text-amber-300"></i> Hantar Penilaian Kendiri &amp; Jana Slip</button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </section>
+
+        <!-- TAB 3: PAPARAN STATUS SEMUA SEKOLAH (LAMPU HIJAU) & SLIP -->
+        <section id="tab-status" class="tab-content hidden fade-in space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <h2 class="text-lg font-extrabold text-slate-900">Senarai Status Penghantaran Semua Sekolah Daerah Bentong</h2>
+                    <p class="text-xs text-slate-500">Paparan terbuka bagi menyemak sekolah yang telah selesai Penilaian Kendiri 1 (Sebelum Jun) &amp; 2 (Sebelum November).</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <select id="status-year-filter" onchange="renderPublicStatusTable()" class="border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-bold text-emerald-900 bg-emerald-50">
+                        <option value="2025">Tahun 2025</option><option value="2026" selected>Tahun 2026</option><option value="2027">Tahun 2027</option><option value="2028">Tahun 2028</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-3 bg-slate-50 border-b flex flex-wrap items-center gap-4 text-xs">
+                    <span class="flex items-center gap-1.5"><span class="lamp-green"></span> Selesai Hantar</span>
+                    <span class="flex items-center gap-1.5"><span class="lamp-blue"></span> Sekolah Tiada Surau</span>
+                    <span class="flex items-center gap-1.5"><span class="lamp-off"></span> Belum Hantar</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-slate-100 text-slate-600 text-xs uppercase">
+                            <tr>
+                                <th class="px-4 py-3">Bil</th>
+                                <th class="px-4 py-3">Kod &amp; Nama Sekolah</th>
+                                <th class="px-3 py-3 text-center">Sesi 1 (Sblm Jun)</th>
+                                <th class="px-3 py-3 text-center">Sesi 2 (Sblm Nov)</th>
+                                <th class="px-4 py-3 text-right">Borang / OPR / Sijil</th>
+                            </tr>
+                        </thead>
+                        <tbody id="public-status-body" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: ADMIN PPD (BERKUNCI KATA LALUAN) -->
+        <section id="tab-dashboard" class="tab-content hidden fade-in space-y-6">
+            <div id="ppd-lock-screen" class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-lg p-8 text-center my-8">
+                <div class="w-16 h-16 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-4"><i data-lucide="lock" class="w-8 h-8"></i></div>
+                <h2 class="text-xl font-extrabold text-slate-900">Akses Admin PPD Bentong Sahaja</h2>
+                <p class="text-xs text-slate-500 mt-1 mb-5">Sekolah tidak dibenarkan mengakses panel verifikasi dan analisis eksekutif PPD.</p>
+                <form onsubmit="unlockPPD(event)" class="space-y-3">
+                    <input type="password" id="ppd-password-input" placeholder="Masukkan Kata Laluan Admin PPD" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-center focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                    <button type="submit" class="w-full bg-emerald-800 hover:bg-emerald-900 text-white font-bold py-2.5 rounded-xl text-sm shadow">Buka Dashboard PPD</button>
+                </form>
+            </div>
+
+            <div id="ppd-admin-content" class="hidden space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border shadow-sm">
+                    <h2 class="font-bold text-emerald-950 flex items-center gap-2"><i data-lucide="shield-check" class="w-5 h-5 text-emerald-700"></i> Panel Eksekutif &amp; Verifikasi PPD Bentong</h2>
+                    <div class="flex items-center gap-2">
+                        <select id="dashboard-year-filter" onchange="renderPPDDashboard()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-sm font-bold text-emerald-900 bg-emerald-50">
+                            <option value="2025">2025</option><option value="2026" selected>2026</option><option value="2027">2027</option><option value="2028">2028</option>
+                        </select>
+                        <button onclick="lockPPD()" class="bg-rose-50 text-rose-700 border border-rose-200 px-3 py-1.5 rounded-xl text-xs font-bold">Kunci Semula</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white rounded-2xl border p-5 shadow-sm"><span class="text-xs font-bold text-slate-500">Rekod Diterima</span><div id="kpi-total" class="text-3xl font-extrabold mt-1">0</div></div>
+                    <div class="bg-white rounded-2xl border p-5 shadow-sm"><span class="text-xs font-bold text-slate-500">Purata Skor</span><div id="kpi-avg" class="text-3xl font-extrabold mt-1">0%</div></div>
+                    <div class="bg-white rounded-2xl border p-5 shadow-sm"><span class="text-xs font-bold text-slate-500">5 Bintang</span><div id="kpi-5star" class="text-3xl font-extrabold text-amber-600 mt-1">0</div></div>
+                    <div class="bg-white rounded-2xl border p-5 shadow-sm"><span class="text-xs font-bold text-slate-500">Telah Disahkan</span><div id="kpi-verified" class="text-3xl font-extrabold text-emerald-800 mt-1">0</div></div>
+                </div>
+                <div class="bg-white rounded-2xl border shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-100 text-slate-600 text-xs uppercase">
+                                <tr><th class="px-4 py-3">Sekolah &amp; Surau</th><th class="px-3 py-3 text-center">Sesi</th><th class="px-3 py-3 text-center">Skor</th><th class="px-3 py-3 text-center">Status</th><th class="px-4 py-3 text-right">Tindakan Admin</th></tr>
+                            </thead>
+                            <tbody id="ppd-table-body" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- PANEL SKOR TERAPUNG -->
+    <div id="sticky-score-bar" class="hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t-2 border-emerald-700 sticky-score z-40 no-print">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-4 text-xs sm:text-sm">
+                <div><span class="text-slate-500 block text-[10px] font-bold">BHG A</span><span class="font-mono font-bold"><span id="live-a">0</span>/60</span></div>
+                <div><span class="text-slate-500 block text-[10px] font-bold">BHG B</span><span class="font-mono font-bold"><span id="live-b">0</span>/24</span></div>
+                <div><span class="text-slate-500 block text-[10px] font-bold">BHG C</span><span class="font-mono font-bold"><span id="live-c">0</span>/55</span></div>
+                <div><span class="text-slate-500 block text-[10px] font-bold">JUMLAH</span><span class="font-mono font-bold text-emerald-800"><span id="live-total">0</span>/139</span></div>
+            </div>
+            <div class="text-right"><span id="live-percent" class="text-lg font-extrabold text-emerald-900">0.0%</span> <span id="live-stars-text" class="text-xs font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">1 Bintang</span></div>
+        </div>
+    </div>
+
+    <!-- MODAL CETAK BORANG PENUH (PDF / WORD) -->
+    <div id="fullform-modal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-start justify-center p-2 sm:p-6 overflow-y-auto">
+        <div class="relative w-full max-w-4xl flex flex-col gap-3 my-4">
+            <div class="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-2.5 rounded-xl shadow-lg border border-slate-200 no-print">
+                <span class="font-bold text-sm text-emerald-950">Salinan Borang Lengkap Instrumen PERSIS</span>
+                <div class="flex gap-2">
+                    <button onclick="downloadFullFormWord()" class="bg-blue-700 hover:bg-blue-800 text-white px-3 py-1.5 rounded-lg text-xs font-semibold">Muat Turun Word (.doc)</button>
+                    <button onclick="printFullForm()" class="bg-emerald-800 hover:bg-emerald-900 text-white px-3 py-1.5 rounded-lg text-xs font-semibold">Cetak / Simpan PDF</button>
+                    <button onclick="document.getElementById('fullform-modal').classList.add('hidden')" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Tutup ✕</button>
+                </div>
+            </div>
+            <div id="fullform-print-area" class="bg-white p-6 sm:p-8 shadow-2xl border text-slate-900 text-xs space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- MODAL OPR -->
+    <div id="opr-modal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-start justify-center p-2 sm:p-6 overflow-y-auto">
+        <div class="relative w-full max-w-4xl flex flex-col gap-3 my-4">
+            <div class="sticky top-2 z-10 flex items-center justify-between bg-white px-4 py-2.5 rounded-xl shadow-lg border border-slate-200 no-print">
+                <span class="font-bold text-sm text-emerald-950">Laporan Satu Muka (LSM / OPR)</span>
+                <div class="flex gap-2">
+                    <button onclick="printOPR()" class="bg-emerald-800 text-white px-4 py-1.5 rounded-lg text-xs font-semibold">Cetak / Simpan PDF</button>
+                    <button onclick="document.getElementById('opr-modal').classList.add('hidden')" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Tutup ✕</button>
+                </div>
+            </div>
+            <div id="opr-print-area" class="bg-white p-6 sm:p-8 shadow-2xl border space-y-4">
+                <div class="flex items-center justify-between border-b-2 border-emerald-900 pb-3">
+                    <img src="LOGO PPD BENTONG PNG.png" alt="Logo PPD Bentong" class="h-14 w-auto object-contain">
+                    <div class="text-center flex-1 px-2"><h2 class="font-extrabold text-base uppercase text-emerald-950">Laporan Satu Muka (OPR) e-PERSIS Bentong</h2><p class="text-xs font-semibold text-amber-700">Tahun <span id="opr-year">2026</span> • Sesi <span id="opr-session">1</span></p></div>
+                    <div class="text-right"><div class="font-bold text-xs text-emerald-900" id="opr-stars">5 BINTANG</div><div class="font-extrabold text-lg text-amber-600" id="opr-percent">94.2%</div></div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-emerald-50 p-3 rounded-lg border border-emerald-200">
+                    <div class="col-span-2"><strong>Sekolah:</strong> <span id="opr-school">-</span></div>
+                    <div><strong>Kod:</strong> <span id="opr-code" class="font-mono">-</span></div>
+                    <div><strong>Tarikh:</strong> <span id="opr-date">-</span></div>
+                    <div class="col-span-2"><strong>Surau:</strong> <span id="opr-surau">-</span></div>
+                    <div class="col-span-2"><strong>Status:</strong> <span id="opr-status">-</span></div>
+                </div>
+                <div class="grid grid-cols-4 gap-2 text-center text-xs">
+                    <div class="border rounded-lg p-2"><div>Bhg A</div><div class="font-bold text-base"><span id="opr-a">0</span>/60</div></div>
+                    <div class="border rounded-lg p-2"><div>Bhg B</div><div class="font-bold text-base"><span id="opr-b">0</span>/24</div></div>
+                    <div class="border rounded-lg p-2"><div>Bhg C</div><div class="font-bold text-base"><span id="opr-c">0</span>/55</div></div>
+                    <div class="border border-emerald-300 bg-emerald-50 rounded-lg p-2"><div class="font-bold">Jumlah</div><div class="font-bold text-base"><span id="opr-total">0</span>/139</div></div>
+                </div>
+                <div class="grid grid-cols-2 gap-3 text-xs">
+                    <div class="border border-emerald-200 rounded-lg p-2.5"><strong>Kekuatan:</strong><p id="opr-strength">-</p></div>
+                    <div class="border border-rose-200 rounded-lg p-2.5"><strong>Kelemahan:</strong><p id="opr-weakness">-</p></div>
+                </div>
+                <div id="opr-images-grid" class="grid grid-cols-2 gap-2.5"></div>
+                <div class="grid grid-cols-2 gap-6 pt-4 border-t text-xs">
+                    <div><div class="text-[10px] text-slate-500 mb-6">Disediakan oleh (Pelapor):</div><div class="border-b border-slate-400 w-44 mb-1"></div><div id="opr-reporter" class="font-bold uppercase">-</div></div>
+                    <div class="text-right"><div class="text-[10px] text-slate-500 mb-6">Disahkan oleh:</div><div class="border-b border-slate-400 w-44 ml-auto mb-1"></div><div id="opr-pgb" class="font-bold uppercase">-</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL E-SIJIL -->
+    <div id="certificate-modal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-start justify-center p-2 sm:p-6 overflow-y-auto">
+        <div class="relative w-full max-w-5xl flex flex-col gap-3 my-4">
+            <div class="sticky top-2 z-10 flex items-center justify-between bg-white px-4 py-2.5 rounded-xl shadow-lg border border-slate-200 no-print">
+                <span class="font-bold text-sm text-emerald-950">Pratonton e-Sijil Rasmi PERSIS (A4 Landskap)</span>
+                <div class="flex gap-2">
+                    <button onclick="printCert()" class="bg-emerald-800 text-white px-4 py-1.5 rounded-lg text-xs font-semibold">Cetak / Simpan PDF</button>
+                    <button onclick="document.getElementById('certificate-modal').classList.add('hidden')" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Tutup ✕</button>
+                </div>
+            </div>
+            <div id="certificate-print-area" class="cert-border w-full aspect-[297/210] p-8 sm:p-12 flex flex-col justify-between text-center relative overflow-hidden shadow-2xl">
+                <div class="space-y-1">
+                   <img src="LOGO PPD BENTONG PNG.png" alt="Logo PPD Bentong" class="h-24 sm:h-28 w-auto object-contain mx-auto mb-2">
+                    <p class="text-xs font-bold tracking-[0.2em] uppercase text-emerald-900">Kementerian Pendidikan Malaysia • Pejabat Pendidikan Daerah Bentong</p>
+                    <h2 class="font-serif text-2xl sm:text-4xl font-bold text-emerald-950">SIJIL PENARAFAN SURAU IMARAH</h2>
+                    <p class="text-xs font-bold tracking-[0.2em] text-amber-600 uppercase">( e-PERSIS BENTONG • TAHUN <span id="cert-year">2026</span> • SESI <span id="cert-session">1</span> )</p>
+                </div>
+                <div class="my-4 space-y-2">
+                    <p class="font-serif italic text-slate-600 text-sm">Dengan ini diperakui dan dianugerahkan kepada</p>
+                    <div class="max-w-2xl mx-auto border-b-2 border-amber-500/50 pb-2">
+                        <h3 id="cert-school-name" class="font-serif text-2xl sm:text-3xl font-extrabold text-emerald-950 uppercase">-</h3>
+                        <p class="text-sm font-semibold text-emerald-800" id="cert-surau-name">-</p>
+                        <p class="text-xs font-mono font-bold text-slate-600">KOD SEKOLAH: <span id="cert-school-code">-</span> • DAERAH BENTONG</p>
+                    </div>
+                    <div class="inline-flex flex-col items-center bg-emerald-50 border-2 border-amber-400 rounded-2xl px-8 py-3 mt-2">
+                        <div id="cert-stars-icons" class="flex gap-1.5 text-amber-500 mb-1"></div>
+                        <div class="text-sm sm:text-lg font-extrabold text-emerald-950"><span id="cert-rating-text">-</span> | <span id="cert-percent-text" class="font-mono">0%</span></div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 items-end gap-4 pt-4 border-t text-xs">
+    <div class="text-left">
+        <div id="cert-status-badge" class="inline-block font-bold text-[10px] px-2.5 py-1 rounded border">-</div>
+        <div class="mt-1">Tarikh: <span id="cert-date" class="font-semibold">-</span></div>
+    </div>
+    <div class="text-center flex flex-col items-center">
+      <img src="TANDA TANGAN EN. HANIFAH png.png" alt="Tandatangan PPD" class="relative z-10 h-32 sm:h-36 w-auto max-w-[260px] object-contain -mb-14 scale-[1.8] translate-y-14 origin-bottom mix-blend-multiply pointer-events-none">
+        <div class="border-b border-slate-500 w-64 mb-1.5"></div>
+        <div class="font-bold text-slate-900 uppercase text-xs sm:text-sm">HANIFAH BIN VEERANKUTTY, SMP</div>
+        <div class="text-[11px] text-slate-700 font-medium">Pegawai Pendidikan Daerah Bentong</div>
+        <div class="text-[10px] text-slate-500 uppercase">Pejabat Pendidikan Daerah Bentong</div>
+    </div>
+    <div></div>
+</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PANDUAN PASANG DI HANDPHONE -->
+    <div id="mobile-guide-modal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 fade-in">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-extrabold text-emerald-950 flex items-center gap-2 text-base">
+                    <i data-lucide="smartphone" class="w-5 h-5 text-amber-500"></i>
+                    Simpan e-PERSIS di Skrin Utama HP
+                </h3>
+                <button onclick="document.getElementById('mobile-guide-modal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 font-bold text-lg">&times;</button>
+            </div>
+            <div class="space-y-3 text-sm text-slate-700">
+                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5">
+                    <div class="font-bold text-emerald-900 mb-1">📱 Pengguna Android (Chrome)</div>
+                    <p class="text-xs leading-relaxed">Tekan ikon <strong>tiga titik (⋮)</strong> di penjuru atas kanan pelayar, kemudian pilih <strong>"Add to Home screen"</strong> atau <strong>"Pasang aplikasi"</strong>.</p>
+                </div>
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5">
+                    <div class="font-bold text-amber-900 mb-1">🍎 Pengguna iPhone (Safari)</div>
+                    <p class="text-xs leading-relaxed">Tekan ikon <strong>Kongsi (Share ⬆️)</strong> di bahagian bawah skrin, skrol ke bawah dan pilih <strong>"Add to Home Screen"</strong>.</p>
+                </div>
+            </div>
+            <button onclick="document.getElementById('mobile-guide-modal').classList.add('hidden')" class="w-full bg-emerald-800 hover:bg-emerald-900 text-white font-bold py-2.5 rounded-xl text-sm">Faham, Tutup</button>
+        </div>
+    </div>
+
+    <script>
+        const PPD_PASSWORD = "PPDBentong2026";
+        const NO_MUSLIM_CODES = ["CBC0025", "CBD0038", "CBD0040", "CBD0042"];
+
+        const SCHOOLS_LIST = [
+            { code: "CEA0056", name: "SMK SERI BENTONG / SEKOLAH INDERA SHAHBANDAR PAHANG (SISP)", cat: "Menengah" },
+            { code: "CEB0017", name: "SMK TELEMONG", cat: "Menengah" }, { code: "CEB0019", name: "SMK KETARI", cat: "Menengah" },
+            { code: "CEB0020", name: "SMK KATHOLIK", cat: "Menengah" }, { code: "CEB0021", name: "SMK KHAI MUN", cat: "Menengah" },
+            { code: "CEE0016", name: "SMK KARAK", cat: "Menengah" }, { code: "CEE0018", name: "SMK SULAIMAN", cat: "Menengah" },
+            { code: "CHA0002", name: "KOLEJ VOKASIONAL TENGKU AMPUAN AFZAN", cat: "Menengah" }, { code: "CRA0001", name: "SM AGAMA PERSEKUTUAN BENTONG", cat: "Menengah" },
+            { code: "CEA0014", name: "SMK BENTONG", cat: "Menengah" }, { code: "CEA0015", name: "SMK(LKTP)KG SERTIK", cat: "Menengah" },
+            { code: "CEA0053", name: "SMK (FELDA) LURAH BILUT", cat: "Menengah" }, { code: "CEA0055", name: "SMK SERI PELANGAI", cat: "Menengah" },
+            { code: "CEA0057", name: "SMK BUKIT TINGGI", cat: "Menengah" }, { code: "CEA0058", name: "SMK KUALA REPAS", cat: "Menengah" },
+            { code: "CEA0059", name: "SMK KARAK SETIA", cat: "Menengah" }, { code: "CEA0060", name: "SMK (LKTP) CHEMOMOI", cat: "Menengah" },
+            { code: "CEA0061", name: "SMK SRI LAYANG", cat: "Menengah" },
+            { code: "CBA0001", name: "SK FELDA LURAH BILUT", cat: "Rendah" }, { code: "CBA0002", name: "SK LEBU", cat: "Rendah" },
+            { code: "CBA0003", name: "SK SRI LAYANG", cat: "Rendah" }, { code: "CBA0004", name: "SK TUANKU FATIMAH", cat: "Rendah" },
+            { code: "CBA0005", name: "SK FELDA KG. SERTIK", cat: "Rendah" }, { code: "CBA0006", name: "SK SUNGAI DUA", cat: "Rendah" },
+            { code: "CBA0007", name: "SK KARAK", cat: "Rendah" }, { code: "CBA0008", name: "SK JAMBU RIAS", cat: "Rendah" },
+            { code: "CBA0009", name: "SK PELANGAI", cat: "Rendah" }, { code: "CBA0010", name: "SK SIMPANG PELANGAI", cat: "Rendah" },
+            { code: "CBA0011", name: "SK KG SHAFIE", cat: "Rendah" }, { code: "CBA0013", name: "SK JANDA BAIK", cat: "Rendah" },
+            { code: "CBA0015", name: "SK (FELDA) MEMPAGA 1", cat: "Rendah" }, { code: "CBA0016", name: "SK (FELDA) KEMASUL", cat: "Rendah" },
+            { code: "CBA0017", name: "SK (FELDA) MEMPAGA 2", cat: "Rendah" }, { code: "CBA0018", name: "SK LENTANG", cat: "Rendah" },
+            { code: "CBA0019", name: "SK BUKIT PIATU", cat: "Rendah" }, { code: "CBA0020", name: "SK (FELDA) CHEMOMOI", cat: "Rendah" },
+            { code: "CBA0021", name: "SK (FELDA) SG KEMAHAL", cat: "Rendah" }, { code: "CBB0015", name: "SK SULAIMAN", cat: "Rendah" },
+            { code: "CBB0054", name: "SK SG MARONG", cat: "Rendah" }, { code: "CBC0025", name: "SJK(C) KHAI MUN CHAMANG", cat: "Rendah" },
+            { code: "CBC0027", name: "SJK(C) KETARI", cat: "Rendah" }, { code: "CBC0028", name: "SJK(C) PERTING", cat: "Rendah" },
+            { code: "CBC0029", name: "SJK(C) SUNGAI DUA", cat: "Rendah" }, { code: "CBC0030", name: "SJK(C) KARAK", cat: "Rendah" },
+            { code: "CBC0033", name: "SJK(C) TELEMONG", cat: "Rendah" }, { code: "CBC0034", name: "SJK(C) MANCHIS", cat: "Rendah" },
+            { code: "CBC0035", name: "SJK(C) BUKIT TINGGI", cat: "Rendah" }, { code: "CBC0036", name: "SJK(C) LURAH BILUT", cat: "Rendah" },
+            { code: "CBC0023", name: "SJK(C) KHAI MUN PAGI", cat: "Rendah" }, { code: "CBC0024", name: "SJK(C) KHAI MUN REPAS", cat: "Rendah" },
+            { code: "CBK0026", name: "SJK(C) SG PENJURING", cat: "Rendah" }, { code: "CBD0038", name: "SJK(T) BENTONG", cat: "Rendah" },
+            { code: "CBD0039", name: "SJK(T) SRI TELEMONG", cat: "Rendah" }, { code: "CBD0040", name: "SJK(T) LADANG RENJOK", cat: "Rendah" },
+            { code: "CBD0041", name: "SJK(T) KARAK", cat: "Rendah" }, { code: "CBD0042", name: "SJK(T) LURAH BILUT", cat: "Rendah" }
+        ];
+
+        const SECTION_A_ITEMS = [
+            { id: 'a1', num: '1.', label: 'Luar bangunan' }, { id: 'a2', num: '2.', label: 'Dalam bangunan' },
+            { id: 'a3', num: '3.', label: 'Tempat wuduk' }, { id: 'a4', num: '4.', label: 'Tandas' },
+            { id: 'a5', num: '5.', label: 'Sistem saliran' }, { id: 'a6', num: '6.', label: 'Landskap' },
+            { id: 'a7_1', num: '7.1', label: 'Sejadah' }, { id: 'a7_2', num: '7.2', label: 'Rehal' },
+            { id: 'a7_3', num: '7.3', label: 'Al-Quran' }, { id: 'a7_4', num: '7.4', label: 'Telekung / Kain Pelikat' },
+            { id: 'a7_5', num: '7.5', label: 'Selipar / Terompah' }, { id: 'a8', num: '8.', label: 'Sistem siaraya' },
+        ];
+        const SECTION_B_ITEMS = [
+            { id: 'b1', num: '1.', label: 'Carta Organisasi Induk' }, { id: 'b2', num: '2.', label: 'Carta Organisasi Murid' },
+            { id: 'b3', num: '3.', label: 'Takwim Aktiviti Tahunan' }, { id: 'b4', num: '4.', label: 'Jadual Bertugas Harian' },
+            { id: 'b5', num: '5.', label: 'Fail Stok / Inventori' }, { id: 'b6', num: '6.', label: 'Penunjuk Arah Ke Surau' },
+            { id: 'b7', num: '7.', label: 'Tanda Nama Surau' }, { id: 'b8', num: '8.', label: 'Tanda Arah Kiblat' },
+        ];
+        const SECTION_C1_ITEMS = [
+            { id: 'c1_1', num: '1.', label: 'Solat Fardu Berjemaah' }, { id: 'c1_2', num: '2.', label: 'Kuliah / Taklim / Tazkirah' },
+            { id: 'c1_3', num: '3.', label: 'Majlis Bacaan Yasin / Tahlil' }, { id: 'c1_4', num: '4.', label: 'Usrah / Halaqah Ilmu' },
+            { id: 'c1_5', num: '5.', label: 'Solat Sunat Hajat / Dhuha' },
+        ];
+        const SECTION_C2_ITEMS = [
+            { id: 'c2_6_1', num: '6.1', label: 'Awal Muharram / Maal Hijrah' }, { id: 'c2_6_2', num: '6.2', label: 'Maulidur Rasul' },
+            { id: 'c2_6_3', num: '6.3', label: "Isra' dan Mikraj" }, { id: 'c2_6_4', num: '6.4', label: "Ihya' Ramadan" },
+            { id: 'c2_6_5', num: '6.5', label: 'Nuzul al-Quran' },
+            { id: 'c2_7_1', num: '7.1', label: 'Penghayatan Hadis 40 (1)' }, { id: 'c2_7_2', num: '7.2', label: 'Penghayatan Hadis 40 (2)' },
+            { id: 'c2_8_1', num: '8.1', label: 'Kem Kepimpinan Islam (1)' }, { id: 'c2_8_2', num: '8.2', label: 'Kem Kepimpinan Islam (2)' },
+            { id: 'c2_9_1', num: '9.1', label: 'Kem Bestari Solat (1)' }, { id: 'c2_9_2', num: '9.2', label: 'Kem Bestari Solat (2)' },
+            { id: 'c2_10_1', num: '10.1', label: 'Kem Pembangunan Sahsiah (1)' }, { id: 'c2_10_2', num: '10.2', label: 'Kem Pembangunan Sahsiah (2)' },
+            { id: 'c2_11_1', num: '11.1', label: 'Kem Pemantapan Akidah (1)' }, { id: 'c2_11_2', num: '11.2', label: 'Kem Pemantapan Akidah (2)' },
+        ];
+
+        const STORAGE_KEY_RECORDS = 'epersis_bentong_records_v4';
+        let records = [], isPPDUnlocked = false;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            const today = new Date();
+            document.getElementById('current-date').textContent = today.toLocaleDateString('ms-MY', { day: 'numeric', month: 'long', year: 'numeric' });
+            document.getElementById('pgb-date').valueAsDate = today;
+            populateSchoolPreset();
+            renderAssessmentRows();
+            try { records = JSON.parse(localStorage.getItem(STORAGE_KEY_RECORDS)) || []; } catch (e) { records = []; }
+            calculateLiveScore();
+            renderPublicStatusTable();
+            switchTab('panduan');
+        });
+
+        function showMobileGuide() { document.getElementById('mobile-guide-modal').classList.remove('hidden'); lucide.createIcons(); }
+        function populateSchoolPreset() {
+            document.getElementById('school-preset').innerHTML = `<option value="">-- Pilih Sekolah --</option>` +
+                SCHOOLS_LIST.map(s => `<option value="${s.name}|${s.code}|${s.cat}">${s.code} - ${s.name}${NO_MUSLIM_CODES.includes(s.code) ? ' [TIADA MURID MUSLIM]' : ''}</option>`).join('');
+        }
+        function applySchoolPreset() {
+            const val = document.getElementById('school-preset').value;
+            if (!val) return;
+            const [name, code, cat] = val.split('|');
+            document.getElementById('school-name').value = name;
+            document.getElementById('school-code').value = code;
+            document.getElementById('school-category').value = cat;
+        }
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            document.querySelectorAll('.tab-btn').forEach(btn => { btn.classList.remove('border-amber-400', 'text-amber-300', 'bg-emerald-900/50'); btn.classList.add('border-transparent', 'text-emerald-100/80'); });
+            document.getElementById(`tab-btn-${tabId}`).classList.add('border-amber-400', 'text-amber-300', 'bg-emerald-900/50');
+            document.getElementById('sticky-score-bar').classList.toggle('hidden', tabId !== 'penilaian');
+            if (tabId === 'status') renderPublicStatusTable();
+            if (tabId === 'dashboard' && isPPDUnlocked) renderPPDDashboard();
+        }
+        function createScaleRadios(name, min, max, def) {
+            let h = `<div class="flex gap-1.5 flex-wrap">`;
+            for (let i = min; i <= max; i++) h += `<div><input type="radio" id="${name}_${i}" name="${name}" value="${i}" ${i===def?'checked':''} onchange="calculateLiveScore()" class="sr-only scale-radio"><label for="${name}_${i}" class="w-9 h-9 rounded-lg border bg-slate-50 font-bold text-sm flex items-center justify-center cursor-pointer">${i}</label></div>`;
+            return h + `</div>`;
+        }
+        function renderAssessmentRows() {
+            document.getElementById('section-a-container').innerHTML = SECTION_A_ITEMS.map(i => `<div class="px-5 py-3 flex justify-between items-center gap-2"><span class="text-sm"><strong class="text-emerald-800 mr-2">${i.num}</strong>${i.label}</span>${createScaleRadios(i.id,1,5,1)}</div>`).join('');
+            document.getElementById('section-b-container').innerHTML = SECTION_B_ITEMS.map(i => `<div class="px-5 py-3 flex justify-between items-center gap-2"><span class="text-sm"><strong class="text-emerald-800 mr-2">${i.num}</strong>${i.label}</span>${createScaleRadios(i.id,0,3,0)}</div>`).join('');
+            document.getElementById('section-c1-container').innerHTML = SECTION_C1_ITEMS.map(i => `<div class="px-5 py-3 flex justify-between items-center gap-2"><span class="text-sm"><strong class="text-emerald-800 mr-2">${i.num}</strong>${i.label}</span>${createScaleRadios(i.id,1,5,1)}</div>`).join('');
+            document.getElementById('section-c2-container').innerHTML = SECTION_C2_ITEMS.map(i => `<div class="px-5 py-3 flex justify-between items-center gap-2"><span class="text-sm"><strong class="text-emerald-800 mr-2">${i.num}</strong>${i.label}</span>${createScaleRadios(i.id,0,2,0)}</div>`).join('');
+        }
+        function getVal(n) { const c = document.querySelector(`input[name="${n}"]:checked`); return c ? parseInt(c.value, 10) : 0; }
+        function getRating(p) { return p>=90?{s:5,l:'Cemerlang'}:p>=76?{s:4,l:'Amat Baik'}:p>=60?{s:3,l:'Baik'}:p>=46?{s:2,l:'Memuaskan'}:{s:1,l:'Tidak Memuaskan'}; }
+        function calculateLiveScore() {
+            let a=0,b=0,c1=0,c2=0;
+            SECTION_A_ITEMS.forEach(i=>a+=getVal(i.id)); SECTION_B_ITEMS.forEach(i=>b+=getVal(i.id));
+            SECTION_C1_ITEMS.forEach(i=>c1+=getVal(i.id)); SECTION_C2_ITEMS.forEach(i=>c2+=getVal(i.id));
+            const c=c1+c2, t=a+b+c, p=(t/139)*100, r=getRating(p);
+            ['a','b','c1','c2','c'].forEach(k=>document.getElementById(`badge-score-${k}`).textContent={a,b,c1,c2,c}[k]);
+            document.getElementById('live-a').textContent=a; document.getElementById('live-b').textContent=b;
+            document.getElementById('live-c').textContent=c; document.getElementById('live-total').textContent=t;
+            document.getElementById('live-percent').textContent=`${p.toFixed(1)}%`; document.getElementById('live-stars-text').textContent=`${r.s} Bintang`;
+            return {a,b,c,total:t,percent:parseFloat(p.toFixed(1)),stars:r.s,rating:r.l};
+        }
+        function saveDraft() {}
+        function resetFormPrompt() { document.getElementById('persis-form').reset(); document.getElementById('pgb-date').valueAsDate = new Date(); calculateLiveScore(); }
+
+        function submitNoSurau() {
+            const code = document.getElementById('school-code').value.trim().toUpperCase();
+            const name = document.getElementById('school-name').value.trim();
+            const year = document.getElementById('assessment-year').value;
+            const session = document.getElementById('assessment-session').value;
+            if (!code || !name) { showToast('Sila pilih sekolah terlebih dahulu sebelum klik Sekolah Tiada Surau.', 'error'); return; }
+            const rec = { year, session, schoolCode: code, schoolName: name, noSurau: true, surauName: 'TIADA SURAU', reporterName: document.getElementById('reporter-name').value.trim() || '-', scoreA: 0, scoreB: 0, scoreC: 0, totalScore: 0, percent: 0, stars: 0, rating: 'TIADA SURAU', status: 'TIADA SURAU', date: document.getElementById('pgb-date').value };
+            const idx = records.findIndex(r => r.schoolCode === code && r.year === year && r.session === session);
+            if (idx !== -1) records[idx] = rec; else records.unshift(rec);
+            localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(records));
+            showToast(`Status "Sekolah Tiada Surau" bagi ${name} (Sesi ${session}, ${year}) telah direkodkan!`, 'success');
+            switchTab('status');
+        }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            const code = document.getElementById('school-code').value.trim().toUpperCase();
+            const year = document.getElementById('assessment-year').value;
+            const session = document.getElementById('assessment-session').value;
+            const idx = records.findIndex(r => r.schoolCode === code && r.year === year && r.session === session);
+            if (idx !== -1 && records[idx].status === 'TELAH DIVERIFIKASI') { showToast('Rekod ini telah diverifikasi PPD dan dikunci.', 'error'); return; }
+            const calc = calculateLiveScore();
+            const rec = {
+                year, session, schoolCode: code, schoolName: document.getElementById('school-name').value.trim(),
+                surauName: document.getElementById('surau-name').value.trim(), reporterName: document.getElementById('reporter-name').value.trim(),
+                noSurau: false, scoreA: calc.a, scoreB: calc.b, scoreC: calc.c, totalScore: calc.total,
+                percent: calc.percent, stars: calc.stars, rating: calc.rating,
+                strength: document.getElementById('review-strength').value.trim(), weakness: document.getElementById('review-weakness').value.trim(),
+                pgbName: document.getElementById('pgb-name').value.trim(), pgbRole: document.getElementById('pgb-role').value,
+                date: document.getElementById('pgb-date').value, status: 'MENUNGGU VERIFIKASI PPD',
+                images: [1,2,3,4].map(n => document.getElementById(`img-link-${n}`).value.trim()),
+                scores: Object.fromEntries([...SECTION_A_ITEMS, ...SECTION_B_ITEMS, ...SECTION_C1_ITEMS, ...SECTION_C2_ITEMS].map(i => [i.id, getVal(i.id)]))
+            };
+            if (idx !== -1) records[idx] = rec; else records.unshift(rec);
+            localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(records));
+            showToast(`Penilaian Sesi ${session} (${year}) berjaya dihantar!`, 'success');
+            switchTab('status');
+        }
+
+        function renderPublicStatusTable() {
+            const year = document.getElementById('status-year-filter').value;
+            document.getElementById('public-status-body').innerHTML = SCHOOLS_LIST.map((s, idx) => {
+                const r1 = records.find(r => r.schoolCode === s.code && r.year === year && r.session === '1');
+                const r2 = records.find(r => r.schoolCode === s.code && r.year === year && r.session === '2');
+                const noMuslim = NO_MUSLIM_CODES.includes(s.code);
+                const lamp = r => !r ? `<span class="lamp-off" title="Belum Hantar"></span>` : r.noSurau ? `<span class="lamp-blue" title="Tiada Surau"></span>` : `<span class="lamp-green" title="Selesai (${r.percent}%)"></span>`;
+                const btns = (r, sesi) => {
+                    if (!r) return '';
+                    if (r.noSurau) return `<span class="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">S${sesi}: ${r.status}</span>`;
+                    return `<button onclick="openFullFormModal('${r.schoolCode}','${r.year}','${sesi}')" class="text-[10px] font-bold bg-slate-700 text-white px-2 py-1 rounded">Borang S${sesi}</button> <button onclick="openOPRModal('${r.schoolCode}','${r.year}','${sesi}')" class="text-[10px] font-bold bg-emerald-800 text-white px-2 py-1 rounded">OPR S${sesi}</button> <button onclick="openCertificateModal('${r.schoolCode}','${r.year}','${sesi}')" class="text-[10px] font-bold bg-amber-600 text-white px-2 py-1 rounded">Sijil S${sesi}</button>`;
+                };
+                return `<tr class="hover:bg-slate-50">
+                    <td class="px-4 py-2.5 text-xs text-slate-500">${idx+1}</td>
+                    <td class="px-4 py-2.5"><div class="font-bold text-slate-900 text-xs sm:text-sm">${s.name}</div><div class="text-[11px] font-mono text-slate-500">${s.code} ${noMuslim ? '<span class="ml-1 bg-rose-100 text-rose-800 font-sans font-bold px-1.5 py-0.5 rounded text-[10px]">Tiada Murid Muslim</span>' : ''}</div></td>
+                    <td class="px-3 py-2.5 text-center">${lamp(r1)}</td>
+                    <td class="px-3 py-2.5 text-center">${lamp(r2)}</td>
+                    <td class="px-4 py-2.5 text-right space-x-1 whitespace-nowrap">${btns(r1,'1')} ${btns(r2,'2')}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function unlockPPD(e) {
+            e.preventDefault();
+            if (document.getElementById('ppd-password-input').value === PPD_PASSWORD) {
+                isPPDUnlocked = true; document.getElementById('ppd-lock-screen').classList.add('hidden');
+                document.getElementById('ppd-admin-content').classList.remove('hidden');
+                renderPPDDashboard(); showToast('Akses Admin PPD berjaya dibuka.', 'success');
+            } else { showToast('Kata laluan Admin PPD tidak tepat!', 'error'); }
+        }
+        function lockPPD() {
+            isPPDUnlocked = false; document.getElementById('ppd-password-input').value = '';
+            document.getElementById('ppd-lock-screen').classList.remove('hidden');
+            document.getElementById('ppd-admin-content').classList.add('hidden');
+        }
+        function verifySchool(code, year, session) {
+            const idx = records.findIndex(r => r.schoolCode === code && r.year === year && r.session === session);
+            if (idx === -1) return;
+            records[idx].status = records[idx].noSurau ? 'TIADA SURAU (DISAHKAN)' : 'TELAH DIVERIFIKASI';
+            localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(records));
+            renderPPDDashboard(); showToast(`Rekod ${code} (Sesi ${session}) telah disahkan.`, 'success');
+        }
+        function renderPPDDashboard() {
+            const year = document.getElementById('dashboard-year-filter').value;
+            const allYear = records.filter(r => r.year === year);
+            const list = allYear.filter(r => !r.noSurau);
+            document.getElementById('kpi-total').textContent = allYear.length;
+            document.getElementById('kpi-avg').textContent = list.length ? `${(list.reduce((s,r)=>s+r.percent,0)/list.length).toFixed(1)}%` : '0%';
+            document.getElementById('kpi-5star').textContent = list.filter(r => r.stars === 5).length;
+            document.getElementById('kpi-verified').textContent = allYear.filter(r => r.status.includes('DIVERIFIKASI') || r.status.includes('DISAHKAN')).length;
+            document.getElementById('ppd-table-body').innerHTML = allYear.map(r => {
+                const isDone = r.status === 'TELAH DIVERIFIKASI' || r.status === 'TIADA SURAU (DISAHKAN)';
+                return `<tr>
+                    <td class="px-4 py-2.5"><div class="font-bold text-xs">${r.schoolName}</div><div class="text-[11px] text-slate-500">${r.schoolCode} • ${r.surauName}</div></td>
+                    <td class="px-3 py-2.5 text-center text-xs font-bold">Sesi ${r.session}</td>
+                    <td class="px-3 py-2.5 text-center text-xs font-bold">${r.noSurau ? '-' : r.percent.toFixed(1)+'%'}</td>
+                    <td class="px-3 py-2.5 text-center"><span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isDone ? 'bg-teal-100 text-teal-800' : 'bg-amber-100 text-amber-800'}">${r.status}</span></td>
+                    <td class="px-4 py-2.5 text-right whitespace-nowrap">${!isDone ? `<button onclick="verifySchool('${r.schoolCode}','${r.year}','${r.session}')" class="bg-emerald-800 hover:bg-emerald-900 text-white text-xs px-2.5 py-1 rounded font-bold">Sahkan</button>` : `<span class="text-[10px] text-teal-700 font-bold">✓ Selesai</span>`}</td>
+                </tr>`;
+            }).join('') || `<tr><td colspan="5" class="text-center py-6 text-slate-400">Tiada rekod.</td></tr>`;
+        }
+
+        function openFullFormModal(code, year, session) {
+            const rec = records.find(r => r.schoolCode === code && r.year === year && r.session === session);
+            if (!rec) return;
+            const sc = rec.scores || {};
+            const makeRows = (items, max) => items.map(i => `<tr><td style="border:1px solid #cbd5e1;padding:4px 6px;">${i.num}</td><td style="border:1px solid #cbd5e1;padding:4px 6px;">${i.label}</td><td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:center;font-weight:bold;">${sc[i.id] ?? 0} / ${max}</td></tr>`).join('');
+            document.getElementById('fullform-print-area').innerHTML = `
+                <div style="text-align:center;border-bottom:2px solid #064e3b;padding-bottom:8px;margin-bottom:10px;">
+                    <h2 style="margin:0;font-size:15px;font-weight:bold;text-transform:uppercase;color:#064e3b;">INSTRUMEN PENARAFAN SURAU IMARAH SEKOLAH KPM (PERSIS)</h2>
+                    <p style="margin:2px 0 0;font-size:11px;">PEJABAT PENDIDIKAN DAERAH BENTONG • TAHUN ${rec.year} • SESI ${rec.session}</p>
+                </div>
+                <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:10px;">
+                    <tr><td style="border:1px solid #cbd5e1;padding:5px;"><strong>Nama Sekolah:</strong> ${rec.schoolName}</td><td style="border:1px solid #cbd5e1;padding:5px;"><strong>Kod Sekolah:</strong> ${rec.schoolCode}</td></tr>
+                    <tr><td style="border:1px solid #cbd5e1;padding:5px;"><strong>Nama Surau:</strong> ${rec.surauName || '-'}</td><td style="border:1px solid #cbd5e1;padding:5px;"><strong>Tarikh Penilaian:</strong> ${rec.date || '-'}</td></tr>
+                    <tr><td style="border:1px solid #cbd5e1;padding:5px;"><strong>Skor Keseluruhan:</strong> ${rec.totalScore}/139 (${rec.percent.toFixed(1)}%)</td><td style="border:1px solid #cbd5e1;padding:5px;"><strong>Penarafan:</strong> ${rec.stars} Bintang (${rec.rating})</td></tr>
+                </table>
+                <h3 style="font-size:12px;font-weight:bold;margin:8px 0 4px;color:#064e3b;">BAHAGIAN A: KEBERSIHAN & KEKEMASAN (${rec.scoreA} / 60)</h3>
+                <table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr style="background:#f1f5f9;"><th style="border:1px solid #cbd5e1;padding:4px;width:45px;">Bil</th><th style="border:1px solid #cbd5e1;padding:4px;text-align:left;">Perkara</th><th style="border:1px solid #cbd5e1;padding:4px;width:70px;">Skor</th></tr></thead><tbody>${makeRows(SECTION_A_ITEMS, 5)}</tbody></table>
+                <h3 style="font-size:12px;font-weight:bold;margin:8px 0 4px;color:#064e3b;">BAHAGIAN B: PENGURUSAN & KELENGKAPAN (${rec.scoreB} / 24)</h3>
+                <table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr style="background:#f1f5f9;"><th style="border:1px solid #cbd5e1;padding:4px;width:45px;">Bil</th><th style="border:1px solid #cbd5e1;padding:4px;text-align:left;">Perkara</th><th style="border:1px solid #cbd5e1;padding:4px;width:70px;">Skor</th></tr></thead><tbody>${makeRows(SECTION_B_ITEMS, 3)}</tbody></table>
+                <h3 style="font-size:12px;font-weight:bold;margin:8px 0 4px;color:#064e3b;">BAHAGIAN C: AKTIVITI PENGIMARAHAN & KEMENJADIAN MURID (${rec.scoreC} / 55)</h3>
+                <table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr style="background:#f1f5f9;"><th style="border:1px solid #cbd5e1;padding:4px;width:45px;">Bil</th><th style="border:1px solid #cbd5e1;padding:4px;text-align:left;">Program / Aktiviti</th><th style="border:1px solid #cbd5e1;padding:4px;width:70px;">Skor</th></tr></thead><tbody>${makeRows(SECTION_C1_ITEMS, 5)}${makeRows(SECTION_C2_ITEMS, 2)}</tbody></table>
+                <table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:10px;">
+                    <tr><td style="border:1px solid #cbd5e1;padding:6px;width:50%;"><strong>Kekuatan:</strong><br>${rec.strength || '-'}</td><td style="border:1px solid #cbd5e1;padding:6px;width:50%;"><strong>Kelemahan / Penambahbaikan:</strong><br>${rec.weakness || '-'}</td></tr>
+                    <tr><td style="border:1px solid #cbd5e1;padding:6px;"><strong>Disediakan oleh (Pelapor):</strong><br><br>${rec.reporterName || '-'}</td><td style="border:1px solid #cbd5e1;padding:6px;"><strong>Disahkan oleh (${rec.pgbRole || 'PGB'}):</strong><br><br>${rec.pgbName || '-'}</td></tr>
+                </table>`;
+            document.getElementById('fullform-modal').classList.remove('hidden');
+            document.getElementById('fullform-modal').scrollTop = 0;
+        }
+        function printFullForm() { document.body.classList.remove('printing-cert', 'printing-opr'); document.body.classList.add('printing-form'); window.print(); }
+        function downloadFullFormWord() {
+            const content = document.getElementById('fullform-print-area').innerHTML;
+            const html = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>Borang PERSIS</title></head><body style="font-family:Arial,sans-serif;">${content}</body></html>`;
+            const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+            a.download = `Borang_PERSIS_${document.querySelector('#fullform-print-area').innerText.match(/Kod Sekolah:\s*([A-Z0-9]+)/)?.[1] || 'Sekolah'}.doc`; a.click();
+        }
+
+        function convertGDriveUrl(u) { const m = (u||'').match(/\/d\/([a-zA-Z0-9_-]+)/) || (u||'').match(/id=([a-zA-Z0-9_-]+)/); return (m && m[1]) ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w800` : u; }
+        function openOPRModal(code, year, session) {
+            const rec = records.find(r => r.schoolCode === code && r.year === year && r.session === session);
+            if (!rec) return;
+            document.getElementById('opr-year').textContent = rec.year; document.getElementById('opr-session').textContent = rec.session;
+            document.getElementById('opr-school').textContent = rec.schoolName; document.getElementById('opr-code').textContent = rec.schoolCode;
+            document.getElementById('opr-date').textContent = rec.date || '-'; document.getElementById('opr-surau').textContent = rec.surauName || '-';
+            document.getElementById('opr-status').textContent = rec.status; document.getElementById('opr-stars').textContent = `${rec.stars} BINTANG`;
+            document.getElementById('opr-percent').textContent = `${rec.percent.toFixed(1)}%`; document.getElementById('opr-a').textContent = rec.scoreA;
+            document.getElementById('opr-b').textContent = rec.scoreB; document.getElementById('opr-c').textContent = rec.scoreC;
+            document.getElementById('opr-total').textContent = rec.totalScore; document.getElementById('opr-strength').textContent = rec.strength || '-';
+            document.getElementById('opr-weakness').textContent = rec.weakness || '-'; document.getElementById('opr-reporter').textContent = rec.reporterName || '-';
+            document.getElementById('opr-pgb').textContent = rec.pgbName || '-';
+            document.getElementById('opr-images-grid').innerHTML = (rec.images||['','','','']).map((l,i) => {
+                const url = convertGDriveUrl(l);
+                return url ? `<div class="border rounded-lg overflow-hidden h-36 bg-slate-50"><img src="${url}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<span class=\\'text-[10px] text-rose-500 p-2 block\\'>Gambar ${i+1} gagal dimuat. Pastikan akses Drive: Anyone with the link.</span>'"></div>` : `<div class="border border-dashed rounded-lg h-36 bg-slate-50 flex items-center justify-center text-xs text-slate-400">Tiada Gambar ${i+1}</div>`;
+            }).join('');
+            document.getElementById('opr-modal').classList.remove('hidden');
+            document.getElementById('opr-modal').scrollTop = 0;
+        }
+        function openCertificateModal(code, year, session) {
+            const rec = records.find(r => r.schoolCode === code && r.year === year && r.session === session);
+            if (!rec) return;
+            document.getElementById('cert-year').textContent = rec.year; document.getElementById('cert-session').textContent = rec.session;
+            document.getElementById('cert-school-name').textContent = rec.schoolName; document.getElementById('cert-surau-name').textContent = rec.surauName;
+            document.getElementById('cert-school-code').textContent = rec.schoolCode; document.getElementById('cert-rating-text').textContent = `${rec.stars} BINTANG • ${rec.rating.toUpperCase()}`;
+            document.getElementById('cert-percent-text').textContent = `${rec.percent.toFixed(1)}%`; document.getElementById('cert-date').textContent = rec.date || '-';
+            document.getElementById('cert-status-badge').textContent = rec.status;
+            document.getElementById('cert-stars-icons').innerHTML = Array.from({length:5},(_,i)=>`<i data-lucide="star" class="w-6 h-6 ${i<rec.stars?'text-amber-500 fill-amber-400':'text-slate-300'}"></i>`).join('');
+            document.getElementById('certificate-modal').classList.remove('hidden');
+            document.getElementById('certificate-modal').scrollTop = 0;
+            lucide.createIcons();
+        }
+        function printOPR() { document.body.classList.remove('printing-cert', 'printing-form'); document.body.classList.add('printing-opr'); window.print(); }
+        function printCert() { document.body.classList.remove('printing-opr', 'printing-form'); document.body.classList.add('printing-cert'); window.print(); }
+        function showToast(msg, type='info') {
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto border text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium fade-in ${type==='success'?'bg-emerald-900 border-emerald-700':type==='error'?'bg-rose-800 border-rose-600':'bg-slate-800'}`;
+            el.textContent = msg; document.getElementById('toast-container').appendChild(el); setTimeout(()=>el.remove(), 3500);
+        }
+    </script>
+</body>
+</html>
