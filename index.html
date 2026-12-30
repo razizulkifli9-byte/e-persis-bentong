@@ -65,7 +65,7 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-2.5 flex-wrap self-start md:self-center">
-                    <div id="draft-badge" class="hidden items-center gap-1.5 text-xs font-medium bg-emerald-900/80 border border-emerald-700 text-emerald-200 px-3 py-1.5 rounded-full"><i data-lucide="save" class="w-3.5 h-3.5 text-amber-400"></i><span>Draf Disimpan</span></div>
+                    <div id="sync-badge" class="flex items-center gap-1.5 text-xs font-medium bg-emerald-900/80 border border-emerald-700 text-emerald-200 px-3 py-1.5 rounded-full"><i data-lucide="cloud" class="w-3.5 h-3.5 text-amber-400"></i><span id="sync-text">Menyegerak...</span></div>
                     <button onclick="showMobileGuide()" class="flex items-center gap-1.5 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-emerald-950 px-3.5 py-2 rounded-full shadow-md transition-colors shrink-0">
                         <i data-lucide="smartphone" class="w-4 h-4"></i>
                         <span>Pasang di HP</span>
@@ -206,7 +206,7 @@
                             <div><label class="block text-xs font-semibold mb-1">Tarikh <span class="text-rose-500">*</span></label><input type="date" id="pgb-date" required oninput="saveDraft()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></div>
                         </div>
                         <div class="flex justify-end pt-2">
-                            <button type="submit" class="bg-emerald-800 hover:bg-emerald-900 text-white font-bold px-8 py-3.5 rounded-xl shadow-lg flex items-center gap-2 text-sm"><i data-lucide="send" class="w-4 h-4 text-amber-300"></i> Hantar Penilaian Kendiri &amp; Jana Slip</button>
+                            <button type="submit" id="btn-submit-form" class="bg-emerald-800 hover:bg-emerald-900 text-white font-bold px-8 py-3.5 rounded-xl shadow-lg flex items-center gap-2 text-sm"><i data-lucide="send" class="w-4 h-4 text-amber-300"></i> Hantar Penilaian Kendiri &amp; Jana Slip</button>
                         </div>
                     </div>
                 </div>
@@ -221,6 +221,9 @@
                     <p class="text-xs text-slate-500">Paparan terbuka bagi menyemak sekolah yang telah selesai Penilaian Kendiri 1 (Sebelum Jun) &amp; 2 (Sebelum November).</p>
                 </div>
                 <div class="flex items-center gap-2">
+                    <button type="button" onclick="muatTurunDariGoogleSheet(true)" class="border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Kemas Kini Data
+                    </button>
                     <select id="status-year-filter" onchange="renderPublicStatusTable()" class="border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-bold text-emerald-900 bg-emerald-50">
                         <option value="2025">Tahun 2025</option><option value="2026" selected>Tahun 2026</option><option value="2027">Tahun 2027</option><option value="2028">Tahun 2028</option>
                     </select>
@@ -266,6 +269,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border shadow-sm">
                     <h2 class="font-bold text-emerald-950 flex items-center gap-2"><i data-lucide="shield-check" class="w-5 h-5 text-emerald-700"></i> Panel Eksekutif &amp; Verifikasi PPD Bentong</h2>
                     <div class="flex items-center gap-2">
+                        <button type="button" onclick="muatTurunDariGoogleSheet(true)" class="bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold">Kemas Kini Data</button>
                         <select id="dashboard-year-filter" onchange="renderPPDDashboard()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-sm font-bold text-emerald-900 bg-emerald-50">
                             <option value="2025">2025</option><option value="2026" selected>2026</option><option value="2027">2027</option><option value="2028">2028</option>
                         </select>
@@ -374,7 +378,7 @@
             </div>
             <div id="certificate-print-area" class="cert-border w-full aspect-[297/210] p-8 sm:p-12 flex flex-col justify-between text-center relative overflow-hidden shadow-2xl">
                 <div class="space-y-1">
-                   <img src="LOGO PPD BENTONG PNG.png" alt="Logo PPD Bentong" class="h-24 sm:h-28 w-auto object-contain mx-auto mb-2">
+                    <img src="LOGO PPD BENTONG PNG.png" alt="Logo PPD Bentong" class="h-24 sm:h-28 w-auto object-contain mx-auto mb-2">
                     <p class="text-xs font-bold tracking-[0.2em] uppercase text-emerald-900">Kementerian Pendidikan Malaysia • Pejabat Pendidikan Daerah Bentong</p>
                     <h2 class="font-serif text-2xl sm:text-4xl font-bold text-emerald-950">SIJIL PENARAFAN SURAU IMARAH</h2>
                     <p class="text-xs font-bold tracking-[0.2em] text-amber-600 uppercase">( e-PERSIS BENTONG • TAHUN <span id="cert-year">2026</span> • SESI <span id="cert-session">1</span> )</p>
@@ -392,19 +396,18 @@
                     </div>
                 </div>
                 <div class="grid grid-cols-3 items-end gap-4 pt-4 border-t text-xs">
-    <div class="text-left">
-        <div id="cert-status-badge" class="inline-block font-bold text-[10px] px-2.5 py-1 rounded border">-</div>
-        <div class="mt-1">Tarikh: <span id="cert-date" class="font-semibold">-</span></div>
-    </div>
-    <div class="text-center flex flex-col items-center">
-      <img src="TANDA TANGAN EN. HANIFAH png.png" alt="Tandatangan PPD" class="relative z-10 h-32 sm:h-36 w-auto max-w-[260px] object-contain -mb-14 scale-[1.8] translate-y-14 origin-bottom mix-blend-multiply pointer-events-none">
-        <div class="border-b border-slate-500 w-64 mb-1.5"></div>
-        <div class="font-bold text-slate-900 uppercase text-xs sm:text-sm">HANIFAH BIN VEERANKUTTY, SMP</div>
-        <div class="text-[11px] text-slate-700 font-medium">Pegawai Pendidikan Daerah Bentong</div>
-        <div class="text-[10px] text-slate-500 uppercase">Pejabat Pendidikan Daerah Bentong</div>
-    </div>
-    <div></div>
-</div>
+                    <div class="text-left">
+                        <div id="cert-status-badge" class="inline-block font-bold text-[10px] px-2.5 py-1 rounded border">-</div>
+                        <div class="mt-1">Tarikh: <span id="cert-date" class="font-semibold">-</span></div>
+                    </div>
+                    <div class="text-center flex flex-col items-center">
+                        <img src="TANDA TANGAN EN. HANIFAH png.png" alt="Tandatangan PPD" class="relative z-10 h-32 sm:h-36 w-auto max-w-[260px] object-contain -mb-14 scale-[1.8] translate-y-14 origin-bottom mix-blend-multiply pointer-events-none">
+                        <div class="border-b border-slate-500 w-64 mb-1.5"></div>
+                        <div class="font-bold text-slate-900 uppercase text-xs sm:text-sm">HANIFAH BIN VEERANKUTTY, SMP</div>
+                        <div class="text-[11px] text-slate-700 font-medium">Pegawai Pendidikan Daerah Bentong</div>
+                        <div class="text-[10px] text-slate-500 uppercase">Pejabat Pendidikan Daerah Bentong</div>
+                    </div>
+                    <div></div>
                 </div>
             </div>
         </div>
@@ -435,6 +438,7 @@
     </div>
 
     <script>
+        const GOOGLE_SHEET_API = "https://script.google.com/macros/s/AKfycbw1-4TNKYTsYASbKDnmcb-GtnoYbXIZxW80nGd8UsPRSstpS2rFIgAPOuaR2SCllw2MfA/exec";
         const PPD_PASSWORD = "PPDBentong2026";
         const NO_MUSLIM_CODES = ["CBC0025", "CBD0038", "CBD0040", "CBD0042"];
 
@@ -503,6 +507,43 @@
         const STORAGE_KEY_RECORDS = 'epersis_bentong_records_v4';
         let records = [], isPPDUnlocked = false;
 
+        async function hantarKeGoogleSheet(rec) {
+            try {
+                await fetch(GOOGLE_SHEET_API, {
+                    method: "POST",
+                    mode: "no-cors",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(rec)
+                });
+                const syncText = document.getElementById('sync-text');
+                if (syncText) syncText.textContent = "Data Disegerak";
+            } catch (err) {
+                console.error("Ralat menghantar data ke Google Sheets:", err);
+                showToast("Disimpan di peranti, tetapi gagal dihantar ke Google Sheets.", "error");
+            }
+        }
+
+        async function muatTurunDariGoogleSheet(showNotif = false) {
+            const syncText = document.getElementById('sync-text');
+            if (syncText) syncText.textContent = "Menyegerak...";
+            try {
+                const response = await fetch(GOOGLE_SHEET_API);
+                const dataList = await response.json();
+                if (Array.isArray(dataList)) {
+                    records = dataList;
+                    localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(records));
+                    renderPublicStatusTable();
+                    if (isPPDUnlocked) renderPPDDashboard();
+                    if (syncText) syncText.textContent = "Live • Google Sheets";
+                    if (showNotif) showToast("Data terkini berjaya dimuat turun dari Google Sheets!", "success");
+                }
+            } catch (err) {
+                console.error("Ralat memuat turun data:", err);
+                if (syncText) syncText.textContent = "Mod Luar Talian";
+                if (showNotif) showToast("Gagal menyambung ke Google Sheets. Sila semak internet.", "error");
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             lucide.createIcons();
             const today = new Date();
@@ -514,6 +555,7 @@
             calculateLiveScore();
             renderPublicStatusTable();
             switchTab('panduan');
+            muatTurunDariGoogleSheet(false);
         });
 
         function showMobileGuide() { document.getElementById('mobile-guide-modal').classList.remove('hidden'); lucide.createIcons(); }
@@ -565,7 +607,7 @@
         function saveDraft() {}
         function resetFormPrompt() { document.getElementById('persis-form').reset(); document.getElementById('pgb-date').valueAsDate = new Date(); calculateLiveScore(); }
 
-        function submitNoSurau() {
+        async function submitNoSurau() {
             const code = document.getElementById('school-code').value.trim().toUpperCase();
             const name = document.getElementById('school-name').value.trim();
             const year = document.getElementById('assessment-year').value;
@@ -575,17 +617,23 @@
             const idx = records.findIndex(r => r.schoolCode === code && r.year === year && r.session === session);
             if (idx !== -1) records[idx] = rec; else records.unshift(rec);
             localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(records));
+            await hantarKeGoogleSheet(rec);
             showToast(`Status "Sekolah Tiada Surau" bagi ${name} (Sesi ${session}, ${year}) telah direkodkan!`, 'success');
             switchTab('status');
         }
 
-        function handleFormSubmit(e) {
+        async function handleFormSubmit(e) {
             e.preventDefault();
             const code = document.getElementById('school-code').value.trim().toUpperCase();
             const year = document.getElementById('assessment-year').value;
             const session = document.getElementById('assessment-session').value;
             const idx = records.findIndex(r => r.schoolCode === code && r.year === year && r.session === session);
             if (idx !== -1 && records[idx].status === 'TELAH DIVERIFIKASI') { showToast('Rekod ini telah diverifikasi PPD dan dikunci.', 'error'); return; }
+            const btn = document.getElementById('btn-submit-form');
+            const oldText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = 'Menghantar ke Google Sheets...';
+
             const calc = calculateLiveScore();
             const rec = {
                 year, session, schoolCode: code, schoolName: document.getElementById('school-name').value.trim(),
@@ -600,6 +648,10 @@
             };
             if (idx !== -1) records[idx] = rec; else records.unshift(rec);
             localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(records));
+            await hantarKeGoogleSheet(rec);
+
+            btn.disabled = false;
+            btn.innerHTML = oldText;
             showToast(`Penilaian Sesi ${session} (${year}) berjaya dihantar!`, 'success');
             switchTab('status');
         }
@@ -639,11 +691,12 @@
             document.getElementById('ppd-lock-screen').classList.remove('hidden');
             document.getElementById('ppd-admin-content').classList.add('hidden');
         }
-        function verifySchool(code, year, session) {
+        async function verifySchool(code, year, session) {
             const idx = records.findIndex(r => r.schoolCode === code && r.year === year && r.session === session);
             if (idx === -1) return;
             records[idx].status = records[idx].noSurau ? 'TIADA SURAU (DISAHKAN)' : 'TELAH DIVERIFIKASI';
             localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(records));
+            await hantarKeGoogleSheet(records[idx]);
             renderPPDDashboard(); showToast(`Rekod ${code} (Sesi ${session}) telah disahkan.`, 'success');
         }
         function renderPPDDashboard() {
